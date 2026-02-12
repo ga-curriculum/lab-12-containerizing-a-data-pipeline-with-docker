@@ -1,0 +1,1 @@
+"""Sales pipeline transforms module."""

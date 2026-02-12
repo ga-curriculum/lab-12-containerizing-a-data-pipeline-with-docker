@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  # PostgreSQL database
+  postgres:
+    image: postgres:15
+    container_name: pipeline-postgres
+    environment:
+      POSTGRES_USER: pipeline
+      POSTGRES_PASSWORD: pipeline_secret
+      POSTGRES_DB: sales_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pipeline -d sales_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Data pipeline
+  pipeline:
+    build: .
+    container_name: sales-pipeline
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://pipeline:pipeline_secret@postgres:5432/sales_db
+      PIPELINE_ENV: development
+      LOG_LEVEL: INFO
+      HIGH_VALUE_THRESHOLD: "50.0"
+
+volumes:
+  postgres_data:
